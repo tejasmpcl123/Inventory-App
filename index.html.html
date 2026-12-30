@@ -1,0 +1,143 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>GoanFest Inventory</title>
+<meta name="claude:search" content="Inventory management app for food and beverage products. Record stock received and multi-product delivery challan dispatches, see daily stock statements and reports, and export Excel or PDF. ERP style with a sidebar.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>
+:root{--bg:#f3f6f5;--card:#fff;--ink:#17302c;--mut:#5d716d;--line:#d8e2df;--side:#0f3d38;--acc:#0d7a68;--hot:#b4235a;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0e1b19;--card:#152522;--ink:#e4efec;--mut:#94aaa5;--line:#29403b;--side:#0a2a26;--acc:#3cbda4;--hot:#f0709f;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#0e1b19;--card:#152522;--ink:#e4efec;--mut:#94aaa5;--line:#29403b;--side:#0a2a26;--acc:#3cbda4;--hot:#f0709f;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;font:14px/1.45 system-ui,sans-serif;background:var(--bg);color:var(--ink);display:flex;min-height:100vh}
+nav{width:200px;flex:none;background:var(--side);color:#fff;padding:16px 8px}nav b{display:block;padding:0 10px 14px;font-size:17px}
+nav a{display:block;color:#cfe3df;text-decoration:none;padding:9px 10px;border-radius:6px}nav a.on{background:#ffffff22;color:#fff}
+main{flex:1;min-width:0;padding:20px}h1{font-size:22px;margin:0 0 14px}h2{font-size:15px;margin:0 0 8px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px;margin-bottom:14px}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-bottom:14px}.grid .box{margin:0}.grid strong{display:block;font-size:26px}
+.two{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+.scroll{overflow:auto;max-height:65vh}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,td{border:1px solid var(--line);padding:5px 8px;text-align:left}th{position:sticky;top:0;background:var(--card)}
+input,select,button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:7px 9px;max-width:100%}
+button{background:var(--acc);border-color:var(--acc);color:var(--card);cursor:pointer}button.alt{background:none;color:var(--acc)}
+label{display:grid;gap:3px;color:var(--mut)}.row{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-bottom:10px}
+.bars{display:flex;gap:4px;height:120px;align-items:end;overflow-x:auto}.bars div{flex:1;min-width:26px;text-align:center;font-size:11px;color:var(--mut)}.bars i{display:inline-block;width:8px;background:var(--acc);margin:0 1px}.bars i+i{background:var(--hot)}
+.hot{color:var(--hot)}#msg{position:fixed;right:14px;bottom:14px;background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:6px;display:none;z-index:9}
+@media(max-width:700px){body{display:block}nav{width:auto;display:flex;overflow-x:auto;white-space:nowrap;padding:8px}nav b{display:none}main{padding:12px}}
+</style>
+<nav id="nav"></nav><main id="main">Connecting to the database…</main><div id="msg" role="status"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<script>
+const SEED=[["Nimbu Pudina Cashews 80g Pouch", "Flavoured Cashews 80g Pouch", 2], ["Masala Magic Cashews 80g Pouch", "Flavoured Cashews 80g Pouch", 10], ["Hot Peri Peri cashews 80g Pouch", "Flavoured Cashews 80g Pouch", 11], ["Cream and Onion Cashews 80g Pouch", "Flavoured Cashews 80g Pouch", 10], ["Coconut Caramel Cashews 80g Pouch", "Flavoured Cashews 80g Pouch", 6], ["Classic Salted Cashews 80g Pouch", "Flavoured Cashews 80g Pouch", 1], ["Black Paper Cashews 80g Pouch", "Flavoured Cashews 80g Pouch", 0], ["Nimbu Pudina Cashews 12g Pouch", "Flavoured Cashews 12g Pouch", 0], ["Masala Magic Cashews 12g Pouch", "Flavoured Cashews 12g Pouch", 0], ["Hot Peri Peri cashews 12g Pouch", "Flavoured Cashews 12g Pouch", 0], ["Cream and Onion Cashews 12g Pouch", "Flavoured Cashews 12g Pouch", 2], ["Coconut Caramel Cashews 12g Pouch", "Flavoured Cashews 12g Pouch", 0], ["Classic Salted Cashews 12g Pouch", "Flavoured Cashews 12g Pouch", 0], ["Black Paper Cashews 12g Pouch", "Flavoured Cashews 12g Pouch", 0], ["Almonds Pouch", "Other", 0], ["Jackfruit Jam", "Jams and Chutneys", 0], ["Pineapple Chilli Jam", "Jams and Chutneys", 12], ["Mango Chilli Jam", "Jams and Chutneys", 11], ["Bimbli Chutney", "Jams and Chutneys", 29], ["Kokum Chutney", "Jams and Chutneys", 21], ["Kairi Chutney", "Jams and Chutneys", 20], ["Jamun Chutney", "Jams and Chutneys", 21], ["Cashew Apple Chutney", "Jams and Chutneys", 18], ["Nimbu Pudina Cashews - Bottle", "Cashew Bottles", 0], ["Masala Magic Cashews - Bottle", "Cashew Bottles", 6], ["Hot Peri Peri Cashews - Bottle", "Cashew Bottles", 0], ["Cream and Onion Cashews - Bottle", "Cashew Bottles", 6], ["Coconut Caramel Cashews - Bottle", "Cashew Bottles", 5], ["Classic Salted Cashews - Bottle", "Cashew Bottles", 0], ["Black Paper Cashews - Bottle", "Cashew Bottles", 0], ["Classic Cashew Butter", "Other", 0], ["Caramel Cashew Butter", "Other", 1], ["Cashew Apple Delight-Bottle", "Fruit Drinks", 57], ["Aam Panha Surprise-Bottle", "Fruit Drinks", 9], ["Tangy Bimbli Delight-Bottle", "Fruit Drinks", 0], ["Divine Mango Fantasy-Bottle", "Fruit Drinks", 4], ["Classic Kokum Magic-Bottle", "Fruit Drinks", 76], ["Exotic Jamun Surprise - Bottle", "Jams and Chutneys", 88], ["Almond - Bottle", "Other", 0], ["Pista - Bottle", "Other", 0], ["Jackfruit Pickle", "Pickles", 0], ["Tendli Pickle", "Pickles", 0], ["Chilli Pickle", "Pickles", 0], ["Karonda Pickle", "Pickles", 0], ["Sweet Lime Pickle", "Pickles", 0], ["Brinjal Pickle", "Pickles", 0], ["Garlic Pickle", "Pickles", 0], ["Mix Veg Pickle", "Pickles", 0], ["Raagi Ladoo 200gm box", "Ladoo Boxes", 0], ["Bajra Ladoo 200gm box", "Ladoo Boxes", 0], ["Mong Ladoo 200gm box", "Ladoo Boxes", 0], ["Jowar Ladoo 200gm box", "Ladoo Boxes", 0], ["Assorted 200gm box", "Ladoo Boxes", 0], ["Raagi Ladoo 400gm box", "Ladoo Boxes", 0], ["Bajra Ladoo 400gm box", "Ladoo Boxes", 0], ["Mong Ladoo 400gm box", "Ladoo Boxes", 0], ["Jowar Ladoo 400gm box", "Ladoo Boxes", 0], ["Assorted 400gm box", "Ladoo Boxes", 0], ["Aam Panha Squash 1 Litre", "Squash", 0], ["Kokum Squash 1 Litre", "Squash", 0], ["Mango Squash 1 Litre", "Squash", 0], ["Cashew Apple Squash 1 Litre", "Squash", 0], ["Pineapple Squash 1 Litre", "Squash", 0], ["Jackfruit Chips", "Other", 0]],GO='2026-12-30';
+const PAGES=['Dashboard','Stock In','Stock Out','Current Stock','Daily Statement','Products','History','Reports','Settings'];
+let db,dl,admin=false,uid='',P=null,M={},low=5,lines=[],edit=null,metaOK=false,F={};
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
+const dmy=d=>d.split('-').reverse().join('-'),sum=a=>a.reduce((x,y)=>x+y,0),uuid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const say=t=>{const m=$('#msg');m.textContent=t;m.style.display='block';clearTimeout(say.t);say.t=setTimeout(()=>m.style.display='none',5000)};
+const all=()=>Object.values(M).flatMap(m=>Object.entries(m.t||{}).map(([id,t])=>({id,...t}))).sort((a,b)=>(b.date+b.at).localeCompare(a.date+a.at));
+const live=()=>all().filter(t=>!t.void);
+const prods=()=>Object.entries(P||{}).map(([id,p])=>({id,...p})).sort((a,b)=>a.o-b.o);
+const name=id=>P[id]?.name||id;
+const qty=(t,p)=>sum(t.lines.filter(l=>l.p===p).map(l=>l.q));
+function stock(from,to=from,tx=live()){return prods().map(p=>{let o=p.open,i=0,d=0;for(const t of tx){const q=qty(t,p.id);if(!q)continue;if(t.date<from)o+=t.type==='in'?q:-q;else if(t.date<=to)t.type==='in'?i+=q:d+=q}return{...p,o,i,d,c:o+i-d}})}
+const table=(h,r)=>`<div class="scroll"><table><tr>${h.map(x=>`<th>${esc(x)}</th>`).join('')}</tr>${r.map(x=>`<tr>${x.map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`).join('')||`<tr><td colspan="${h.length}">No entries yet.</td></tr>`}</table></div>`;
+const field=(l,id,type='text',v='')=>`<label>${l}<input id="${id}" type="${type}" value="${esc(v)}" ${type==='date'?`min="${GO}"`:''}></label>`;
+const items=t=>t.lines.map(l=>name(l.p)+' × '+l.q).join(', ');
+const txRows=a=>table(['Date','Type','Party','DC / Invoice','Products'],a.map(t=>[dmy(t.date),t.type==='in'?'Stock In':'Stock Out',t.party,t.ref,items(t)]));
+
+function entry(type){const out=type==='out',e=edit?.type===type?edit:null;
+ const nums=live().map(t=>+(/GF-DC-\s*(\d+)/.exec(t.ref)?.[1]||0)),next='GF-DC-'+String(Math.max(1024,...nums)+1).padStart(4,'0');
+ return `<div class="box"><div class="row">${field(out?'Dispatch date':'Date','date','date',e?.date||(today()<GO?GO:today()))}${field(out?'Customer name':'Supplier name','party','text',e?.party)}${field(out?'DC number':'Invoice / challan number','ref','text',e?.ref??(out?next:''))}${field('Remarks','rem','text',e?.remarks)}</div>
+ <div class="row"><label>Product<select id="prod">${prods().filter(p=>p.active).map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('')}</select></label><label>Available<input id="avail" readonly size="6"></label>${field('Quantity','q','number')}<button class="alt" data-a="add">Add product</button></div>
+ <div id="lines"></div><p><button data-a="save" data-t="${type}">${e?'Save correction':out?'Save dispatch':'Save stock received'}</button> ${e?'<button class="alt" data-a="cancel">Cancel correction</button>':''}</p></div>`}
+function drawLines(){$('#lines').innerHTML=lines.length?`<table><tr><th>Product</th><th>Quantity</th><th></th></tr>${lines.map((l,i)=>`<tr><td>${esc(name(l.p))}</td><td>${l.q}</td><td><button class="alt" data-a="rm" data-i="${i}">Remove</button></td></tr>`).join('')}</table>`:''}
+function avail(){if(!$('#prod'))return;const d=$('#date').value||today(),p=$('#prod').value;
+ const s=stock(d,d,live().filter(t=>t.id!==edit?.id)).find(x=>x.id===p);if(s)$('#avail').value=s.c}
+// returns a message if any day would close below zero
+function short(tx){for(const p of prods()){let b=p.open;const days={};for(const t of tx){const q=qty(t,p.id);if(q)days[t.date]=(days[t.date]||0)+(t.type==='in'?q:-q)}for(const d of Object.keys(days).sort()){b+=days[d];if(b<0)return `Not enough stock: ${p.name} would be ${b} on ${dmy(d)}.`}}}
+async function write(t,id){const k=t.date.slice(0,7),ref=db.doc('months/'+k),s=await ref.get();s.exists?await ref.update({t:{[id]:t}}):await ref.set({t:{[id]:t}})}
+async function save(t,old){const bad=short([...live().filter(x=>x.id!==old?.id),...(t.void?[]:[t])]);if(bad){say(bad);return false}
+ const {id,h=[],...prev}=old||{};const rec={...t,by:uid,at:new Date().toISOString(),h:old?[...h,prev]:[]};
+ // a correction stays in its original month so it is never counted twice
+ const key=old?Object.keys(M).find(k=>M[k].t?.[id]):t.date.slice(0,7),nid=id||uuid(),ref=db.doc('months/'+key);
+ if(old)await ref.update({t:{[nid]:rec}});else await write(rec,nid);return true}
+
+function daily(d){const tx=live().filter(t=>t.date===d&&t.type==='out').reverse(),s=stock(d).filter(p=>p.active||p.o||p.i||p.d);
+ const h=['Product Name','Opening Stock','Stock Received','Total Stock','Dispatch','Closing Stock',...tx.map(t=>t.ref+' / '+t.party),'Outward Stock'];
+ return{h,tx,s,r:s.map(p=>[p.name,p.o,p.i,p.o+p.i,p.d,p.c,...tx.map(t=>qty(t,p.id)||''),p.d])}}
+function report(k,a,b){const tx=live().filter(t=>t.date>=a&&t.date<=b).reverse(),flat=ty=>tx.filter(t=>t.type===ty).flatMap(t=>t.lines.map(l=>[dmy(t.date),t.party,t.ref,name(l.p),l.q,t.remarks||'']));
+ if(k==='Daily statement')return daily(a);
+ if(k==='Stock In'||k==='Stock Out')return{h:['Date',k==='Stock In'?'Supplier':'Customer','DC / Invoice','Product','Quantity','Remarks'],r:flat(k==='Stock In'?'in':'out')};
+ if(k==='Customer-wise dispatch')return{h:['Customer','Date','DC','Product','Quantity'],r:flat('out').map(x=>[x[1],x[0],x[2],x[3],x[4]]).sort((x,y)=>x[0].localeCompare(y[0]))};
+ if(k==='Monthly stock'){const ms=[...new Set(tx.map(t=>t.date.slice(0,7)))];return{h:['Month','Product','Opening','Received','Dispatch','Closing'],r:ms.flatMap(m=>stock(m+'-01',m+'-31').filter(p=>p.i||p.d).map(p=>[m,p.name,p.o,p.i,p.d,p.c]))}}
+ const s=k==='Current stock'?stock(today()<GO?GO:today()):stock(a,b);
+ return{h:['Product Name','Opening Stock','Stock Received','Total Dispatch','Closing Stock'],r:s.map(p=>[p.name,p.o,p.i,p.d,p.c])}}
+async function give(filename,data){if(!dl)return say('Downloads are not available in this view.');try{await dl.save({filename,data})}catch(e){say('Download was not completed.')}}
+function excel(k,a,b){const x=report(k,a,b);let ws;
+ if(k==='Daily statement'){const pad=Array(3).fill(''),n=x.tx.length;
+  ws=XLSX.utils.aoa_to_sheet([[],['DATE : '+dmy(a)+'   STOCK STATEMENT','','','','','','','','',...x.tx.map(t=>t.ref)],['Product Name','Opening Stock','Stock Received','Total Stock','Dispatch','Closing Stock','','','Product Name',...x.tx.map(t=>t.party),'Outward Stock'],...x.s.map(p=>[p.name,p.o,p.i,p.o+p.i,p.d,p.c,'','',p.name,...x.tx.map(t=>qty(t,p.id)||''),p.d])]);
+  x.s.forEach((p,i)=>{const r=i+4,end=XLSX.utils.encode_col(8+n),tot=XLSX.utils.encode_col(9+n);ws['D'+r].f=`B${r}+C${r}`;ws['F'+r].f=`D${r}-E${r}`;if(n){ws[tot+r].f=`SUM(J${r}:${end}${r})`;ws['E'+r].f=tot+r}});
+  ws['!merges']=[{s:{r:1,c:0},e:{r:1,c:5}}];ws['!cols']=[36,14,14,11,10,13,3,3,36].map(wch=>({wch})).concat(Array(n+1).fill({wch:22}))}
+ else{ws=XLSX.utils.aoa_to_sheet([x.h,...x.r]);ws['!cols']=x.h.map(h=>({wch:h.startsWith('Product')?36:16}))}
+ const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,k==='Daily statement'?dmy(a):k.slice(0,31));
+ give(`GoanFest ${k} ${dmy(a)}.xlsx`,new Blob([XLSX.write(wb,{type:'array',bookType:'xlsx'})]))}
+function pdf(k,a,b){const x=report(k,a,b),d=new jspdf.jsPDF({orientation:'landscape'});d.text(`GoanFest Foods & Beverages: ${k}, ${dmy(a)}${k==='Daily statement'?'':' to '+dmy(b)}`,14,12);d.autoTable({head:[x.h],body:x.r,startY:17,theme:'grid',styles:{fontSize:7}});give(`GoanFest ${k} ${dmy(a)}.pdf`,d.output('blob'))}
+
+const V={
+Dashboard(){const t=today(),s=stock(t<GO?GO:t),a=s.filter(p=>p.active),tx=live(),day=ty=>sum(tx.filter(x=>x.date===t&&x.type===ty).flatMap(x=>x.lines.map(l=>l.q)));
+ const chart=(keys,len)=>{const v=keys.map(k=>['in','out'].map(ty=>sum(tx.filter(x=>x.type===ty&&x.date.slice(0,len)===k).flatMap(x=>x.lines.map(l=>l.q))))),m=Math.max(1,...v.flat());return `<div class="bars">${v.map((p,i)=>`<div title="In ${p[0]}, out ${p[1]}">${p.map(n=>`<i style="height:${n/m*90}px"></i>`).join('')}<br>${len>7?keys[i].slice(8):keys[i].slice(5)+'/'+keys[i].slice(2,4)}</div>`).join('')}</div><small>Green is stock in, pink is stock out.</small>`};
+ const back=(n,f)=>[...Array(n)].map((_,i)=>f(n-1-i));
+ const lo=a.filter(p=>p.c>0&&p.c<=low),no=a.filter(p=>p.c<=0);
+ return `<div class="grid">${[['Products',a.length],['Stock available',sum(a.map(p=>p.c))],['Received today',day('in')],['Dispatched today',day('out')],['Low stock',lo.length],['Out of stock',no.length]].map(c=>`<div class="box">${c[0]}<strong>${c[1]}</strong></div>`).join('')}</div>
+ <div class="two"><div class="box"><h2>Stock in vs out, last 14 days</h2>${chart(back(14,i=>new Date(Date.parse(t)-i*864e5).toISOString().slice(0,10)),10)}</div><div class="box"><h2>Monthly movement</h2>${chart(back(6,i=>{const d=new Date(t.slice(0,7)+'-15');d.setMonth(d.getMonth()-i);return d.toISOString().slice(0,7)}),7)}</div>
+ <div class="box"><h2>Recent stock entries</h2>${txRows(tx.filter(x=>x.type==='in').slice(0,5))}</div><div class="box"><h2>Recent dispatches</h2>${txRows(tx.filter(x=>x.type==='out').slice(0,5))}</div>
+ <div class="box"><h2>Low stock</h2>${table(['Product','Left'],lo.map(p=>[p.name,p.c]))}</div><div class="box"><h2>Out of stock</h2>${table(['Product'],no.map(p=>[p.name]))}</div></div>`},
+'Stock In':()=>entry('in'),'Stock Out':()=>entry('out'),
+'Current Stock':()=>{const x=report('Current stock',today(),today()),q=(F.q||'').toLowerCase();return `<div class="box"><div class="row">${field('Search product','f_q','search',F.q)}</div>${table(x.h,x.r.filter(r=>r[0].toLowerCase().includes(q)))}</div>`},
+'Daily Statement':()=>{const d=F.day||(today()<GO?GO:today()),x=daily(d);return `<div class="box"><div class="row">${field('Date','f_day','date',d)}<button data-a="xl" data-k="Daily statement" data-d="${d}">Download Excel</button><button class="alt" data-a="pdf" data-k="Daily statement" data-d="${d}">Download PDF</button></div>${table(x.h,x.r)}</div>`},
+Products:()=>`<div class="box">${admin?`<div class="row">${field('New product name','pn')}${field('Category','pc')}${field('Opening stock','po','number',0)}<button data-a="padd">Add product</button></div>`:'<p>Only an Admin can change products.</p>'}${table(['Product','Category','Opening at go-live','Status'],prods().map(p=>[p.name,p.cat,p.open,p.active?'Active':'Inactive']))}${admin?`<div class="row"><label>Edit product<select id="pe">${prods().map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('')}</select></label>${field('New name (optional)','en')}${field('Correct opening (optional)','eo','number')}<button data-a="pedit">Save changes</button><button class="alt" data-a="ptog">Activate or deactivate</button></div>`:''}</div>`,
+History:()=>{const has=(v,q)=>!q||v.toLowerCase().includes(q.toLowerCase());const a=all().filter(t=>(!F.d||t.date===F.d)&&(!F.ty||t.type===F.ty)&&has(t.lines.map(l=>name(l.p)).join(),F.p)&&(t.type==='out'?has(t.party,F.c):!F.c)&&has(t.ref,F.r));
+ return `<div class="box"><div class="row">${field('Date','f_d','date',F.d)}${field('Product','f_p','search',F.p)}${field('Customer','f_c','search',F.c)}${field('DC number','f_r','search',F.r)}<label>Type<select id="f_ty">${[['','All'],['in','Stock In'],['out','Stock Out']].map(o=>`<option value="${o[0]}" ${F.ty===o[0]?'selected':''}>${o[1]}</option>`).join('')}</select></label></div>
+ <div class="scroll"><table><tr><th>Date</th><th>Type</th><th>Party</th><th>DC / Invoice</th><th>Products</th><th>Audit trail</th><th></th></tr>${a.map(t=>`<tr><td>${dmy(t.date)}</td><td>${t.type==='in'?'In':'Out'}${t.void?' <b class="hot">cancelled</b>':''}</td><td>${esc(t.party)}</td><td>${esc(t.ref)}</td><td>${esc(items(t))}</td><td>${t.h?.length?`<details><summary>${t.h.length} change(s)</summary>${t.h.map(o=>`<p>${esc(o.at.slice(0,16))}: ${esc(dmy(o.date)+', '+o.party+', '+o.ref+', '+items(o))}</p>`).join('')}</details>`:'Original'}</td><td>${admin&&!t.void?`<button class="alt" data-a="edit" data-i="${t.id}">Correct</button> <button class="alt" data-a="void" data-i="${t.id}">Cancel entry</button>`:''}</td></tr>`).join('')}</table></div></div>`},
+Reports:()=>{const t=today()<GO?GO:today(),a=F.a||t.slice(0,8)+'01',b=F.b||t,k=F.k||'Stock Out',x=report(k,a,b);return `<div class="box"><div class="row"><label>Report<select id="f_k">${['Daily statement','Stock In','Stock Out','Customer-wise dispatch','Product-wise stock','Monthly stock','Current stock'].map(n=>`<option ${n===k?'selected':''}>${n}</option>`).join('')}</select></label>${field('From (statement date)','f_a','date',a)}${field('To','f_b','date',b)}<button data-a="xl" data-k="${k}" data-d="${a}" data-e="${b}">Download Excel</button><button class="alt" data-a="pdf" data-k="${k}" data-d="${a}" data-e="${b}">Download PDF</button></div>${table(x.h,x.r)}</div>`},
+Settings:()=>`<div class="box"><p>You are signed in as <b>${admin?'Admin':'Staff'}</b>. Share this page as Editor for Admin, or Contributor for Staff.</p><div class="row">${field('Low stock limit','f_low','number',low)}${admin?'<button data-a="low">Save limit</button>':''}<button class="alt" data-a="backup">Download backup</button></div>${admin?'<label>Restore from a backup file<input type="file" id="restore" accept=".json"></label>':''}</div>`};
+
+const page=()=>PAGES.find(p=>p.replace(' ','-')===location.hash.slice(1))||'Dashboard';
+function render(){const g=page();$('#nav').innerHTML='<b>GoanFest</b>'+PAGES.map(p=>`<a href="#${p.replace(' ','-')}" class="${p===g?'on':''}">${p}</a>`).join('');
+ if(!P){$('#main').innerHTML=!metaOK?'Loading stock data…':`<div class="box"><h1>Set up your inventory</h1><p>Load ${SEED.length} products with closing stock from your Excel sheet of 29-12-2026.</p>${admin?'<button data-a="seed">Import products and stock</button>':'Ask your Admin to open this page first.'}</div>`;return}
+ $('#main').innerHTML=`<h1>${g}</h1>`+V[g]();if($('#lines')){drawLines();avail()}}
+// live updates must not wipe a half-typed entry
+const refresh=()=>$('#lines')?avail():render();
+addEventListener('hashchange',()=>{if(!['Stock-In','Stock-Out'].includes(location.hash.slice(1))||(edit&&page()!==(edit.type==='in'?'Stock In':'Stock Out'))){edit=null}lines=edit?edit.lines.map(l=>({...l})):[];render()});
+document.addEventListener('change',e=>{const id=e.target.id;if(id==='prod'||id==='date')avail();else if(id.startsWith('f_')&&id!=='f_low'){F[id.slice(2)]=e.target.value;render()}
+ else if(id==='restore')restore(e.target.files[0])});
+async function restore(f){try{const b=JSON.parse(await f.text());await db.doc('meta/main').set(b.meta);for(const[k,v]of Object.entries(b.months))await db.doc('months/'+k).set(v);say('Backup restored.')}catch(e){say('Could not restore this file.')}}
+let busy=false;
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]');if(!b||busy)return;const d=b.dataset,a=d.a,v=i=>$('#'+i).value.trim();busy=true;
+ try{
+ if(a==='add'){const p=v('prod'),q=+v('q');if(!(q>0))say('Enter a quantity above zero.');else{const have=sum(lines.filter(l=>l.p===p).map(l=>l.q));if(page()==='Stock Out'&&q+have>+v('avail'))say('Only '+v('avail')+' available.');else{lines.push({p,q});$('#q').value='';drawLines()}}}
+ else if(a==='rm'){lines.splice(d.i,1);drawLines()}
+ else if(a==='save'){const t={type:d.t,date:v('date'),party:v('party'),ref:v('ref'),remarks:v('rem'),lines};
+  if(!t.date||t.date<GO)say('Date must be '+dmy(GO)+' or later.');else if(!t.party||!t.ref||!lines.length)say('Fill in name, number and at least one product.');
+  else if(d.t==='out'&&live().some(x=>x.type==='out'&&x.id!==edit?.id&&x.ref.toLowerCase()===t.ref.toLowerCase()))say('This DC number is already used.');
+  else if(await save(t,edit)){edit=null;lines=[];render();say('Saved. Stock is updated.')}}
+ else if(a==='edit'){edit=all().find(t=>t.id===d.i);lines=edit.lines.map(l=>({...l}));location.hash=edit.type==='in'?'Stock-In':'Stock-Out'}
+ else if(a==='cancel'){edit=null;lines=[];render()}
+ else if(a==='void'){if(!b.dataset.ok){b.dataset.ok=1;b.textContent='Press again to cancel'}else{const old=all().find(t=>t.id===d.i),{id,h,...t}=old;if(await save({...t,void:true},old))say('Entry cancelled.')}}
+ else if(a==='seed'){const s=await db.doc('meta/main').get();if(!s.exists){await db.doc('meta/main').set({low:5,p:Object.fromEntries(SEED.map((x,i)=>['p'+i,{name:x[0],cat:x[1],open:x[2],active:true,o:i}]))});say('Products imported.')}}
+ else if(a==='padd'){const n=v('pn'),o=+v('po');if(!n||o<0||prods().some(p=>p.name.toLowerCase()===n.toLowerCase()))say('Enter a new, unique name and an opening of zero or more.');else{await db.doc('meta/main').update({p:{[uuid()]:{name:n,cat:v('pc'),open:o,active:true,o:prods().length}}});say('Product added.')}}
+ else if(a==='pedit'){const id=v('pe'),c={};if(v('en'))c.name=v('en');if(v('eo'))c.open=+v('eo');const test={...P[id],...c},keep=P;P={...P,[id]:test};const bad=short(live());P=keep;if(bad||test.open<0)say(bad||'Opening cannot be negative.');else{await db.doc('meta/main').update({p:{[id]:c},log:{[uuid()]:{id,was:P[id],by:uid,at:new Date().toISOString()}}});say('Product updated.')}}
+ else if(a==='ptog'){const id=v('pe');await db.doc('meta/main').update({p:{[id]:{active:!P[id].active}}});say('Status changed.')}
+ else if(a==='low'){await db.doc('meta/main').update({low:+v('f_low')||0});say('Limit saved.')}
+ else if(a==='backup'){const s=await db.doc('meta/main').get();give('goanfest-backup-'+today()+'.json',JSON.stringify({meta:s.data(),months:M}))}
+ else if(a==='xl')excel(d.k,d.d,d.e||d.d);else if(a==='pdf')pdf(d.k,d.d,d.e||d.d);
+ }catch(err){say('Could not save. Check your access and try again. ('+(err.code||err.message)+')')}finally{busy=false}});
+(async()=>{const C=window.claude;db=C&&await C.use('db');if(!db){$('#main').textContent='The database is not available. Open the published page while signed in.';return}
+ dl=await C.use('downloads');const u=await C.use('user');if(u){admin=await u.canEdit();uid=await u.id()||''}
+ const fail=e=>say('Database error: '+e.code);let got=false,ready=false;
+ db.collection('months').onSnapshot(q=>{M=Object.fromEntries(q.docs.map(x=>[x.id,x.data()]));got=true;if(ready)refresh()},fail);
+ db.doc('meta/main').onSnapshot(s=>{if(!got){setTimeout(()=>apply(s),800)}else apply(s)},fail);
+ function apply(s){if(!s.exists&&s.metadata.fromCache)return;metaOK=true;ready=true;P=s.exists?s.data().p:null;low=s.data()?.low??5;refresh()}
+ render()})();
+</script>
+
+</body></html>
